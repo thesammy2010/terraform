@@ -119,6 +119,13 @@ module "cloudflare" {
       "comment" : "Fly.io",
       "proxied" : false
     },
+    {
+      # Placeholder address: the proxied record only exists so the Worker route below has a hostname to match.
+      "name" : "scouts.thesammy2010.com",
+      "value" : "100::",
+      "comment" : "Cloudflare Worker: osm-section-planner",
+      "proxied" : true,
+    },
   ]
   cname_records = [
     {
@@ -151,6 +158,13 @@ module "cloudflare" {
       "value" : "thesammy2010.github.io",
       "comment" : "GitHub"
     }
+  ]
+  worker_routes = [
+    {
+      # https://github.com/thesammy2010/osm-section-planner
+      "pattern" : "scouts.thesammy2010.com/*",
+      "script_name" : "osm-section-planner",
+    },
   ]
   mx_records = [
     {

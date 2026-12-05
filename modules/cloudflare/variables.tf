@@ -85,3 +85,16 @@ variable "mx_records" {
   description = "Map of MX record values to add"
   default     = []
 }
+
+variable "worker_routes" {
+  type = list(
+    object(
+      {
+        pattern     = string,
+        script_name = string,
+      }
+    )
+  )
+  description = "Cloudflare Worker routes. The Worker scripts themselves are deployed with wrangler from their own repos."
+  default     = []
+}
