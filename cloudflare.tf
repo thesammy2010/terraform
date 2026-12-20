@@ -148,8 +148,9 @@ module "cloudflare" {
     },
     {
       "name" : "squash.thesammy2010.com",
-      "value" : "thesammy2010.github.io",
-      "comment" : "GitHub"
+      "value" : "how2squash-web.pages.dev",
+      "comment" : "How2Squash's website, on Cloudflare Pages (squash_site.tf)",
+      "proxied" : true
     }
   ]
   mx_records = [
