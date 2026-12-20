@@ -28,6 +28,62 @@ resource "cloudflare_pages_domain" "squash" {
   domain       = "squash.thesammy2010.com"
 }
 
-# The redirect from thesammy2010.com/squash comes in its own pull request,
-# once the site is deployed here and works: made before, it sends every old
-# squash link to a site that isn't there.
+# Old links go to the same page on the squash site: thesammy2010.com/squash
+# without the /squash, and How2Squash's own pages (privacy, support, the
+# app's page) keeping their paths. The .well-known files on thesammy2010.com
+# aren't redirected, so the iPhone app still reads which links there it opens
+# itself. Made only once the site's deployed: before, it sent every old
+# squash link to a site that wasn't there (#28).
+resource "cloudflare_ruleset" "squash_redirect" {
+  zone_id     = var.cloudflare_zone_id
+  name        = "Redirects"
+  description = "Redirects from thesammy2010.com"
+  kind        = "zone"
+  phase       = "http_request_dynamic_redirect"
+
+  rules {
+    description = "thesammy2010.com/squash to squash.thesammy2010.com"
+    expression  = "(http.host eq \"thesammy2010.com\" and http.request.uri.path eq \"/squash\")"
+    action      = "redirect"
+    action_parameters {
+      from_value {
+        status_code           = 301
+        preserve_query_string = true
+        target_url {
+          value = "https://squash.thesammy2010.com/"
+        }
+      }
+    }
+  }
+
+  rules {
+    description = "thesammy2010.com/squash/* to the same path on squash.thesammy2010.com"
+    expression  = "(http.host eq \"thesammy2010.com\" and starts_with(http.request.uri.path, \"/squash/\"))"
+    action      = "redirect"
+    action_parameters {
+      from_value {
+        status_code = 301
+        # The full URI has the query on it already
+        preserve_query_string = false
+        target_url {
+          expression = "wildcard_replace(http.request.full_uri, \"*://thesammy2010.com/squash/*\", \"https://squash.thesammy2010.com/$${2}\")"
+        }
+      }
+    }
+  }
+
+  rules {
+    description = "How2Squash's privacy, support and app pages to squash.thesammy2010.com"
+    expression  = "(http.host eq \"thesammy2010.com\" and (http.request.uri.path in {\"/privacy\" \"/support\" \"/how2squash\"} or starts_with(http.request.uri.path, \"/how2squash/\")))"
+    action      = "redirect"
+    action_parameters {
+      from_value {
+        status_code           = 301
+        preserve_query_string = true
+        target_url {
+          expression = "concat(\"https://squash.thesammy2010.com\", http.request.uri.path)"
+        }
+      }
+    }
+  }
+}
