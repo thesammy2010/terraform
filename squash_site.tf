@@ -5,66 +5,8 @@ provider "cloudflare" {
   api_token = var.cloudflare_api_token
 }
 
-# The account the zone belongs to, which Pages projects are made in, read
-# rather than set as a variable of its own
-data "cloudflare_zone" "main" {
-  zone_id = var.cloudflare_zone_id
-}
-
-# A direct-upload project: the squash.thesammy2010.com repo deploys its
-# build with `wrangler pages deploy`, as GitHub Actions don't run on that
-# private repo, so there's no Git source here.
-resource "cloudflare_pages_project" "squash" {
-  account_id        = data.cloudflare_zone.main.account_id
-  name              = "how2squash-web"
-  production_branch = "main"
-}
-
-# Served on the CNAME in cloudflare.tf
-resource "cloudflare_pages_domain" "squash" {
-  account_id   = data.cloudflare_zone.main.account_id
-  project_name = cloudflare_pages_project.squash.name
-  domain       = "squash.thesammy2010.com"
-}
-
-# Old links to thesammy2010.com/squash go to the same page there, without the
-# /squash. The .well-known files on thesammy2010.com aren't under /squash, so
-# the iPhone app still reads which links there it opens itself.
-resource "cloudflare_ruleset" "squash_redirect" {
-  zone_id     = var.cloudflare_zone_id
-  name        = "Redirects"
-  description = "Redirects from thesammy2010.com"
-  kind        = "zone"
-  phase       = "http_request_dynamic_redirect"
-
-  rules {
-    description = "thesammy2010.com/squash to squash.thesammy2010.com"
-    expression  = "(http.host eq \"thesammy2010.com\" and http.request.uri.path eq \"/squash\")"
-    action      = "redirect"
-    action_parameters {
-      from_value {
-        status_code           = 301
-        preserve_query_string = true
-        target_url {
-          value = "https://squash.thesammy2010.com/"
-        }
-      }
-    }
-  }
-
-  rules {
-    description = "thesammy2010.com/squash/* to the same path on squash.thesammy2010.com"
-    expression  = "(http.host eq \"thesammy2010.com\" and starts_with(http.request.uri.path, \"/squash/\"))"
-    action      = "redirect"
-    action_parameters {
-      from_value {
-        status_code = 301
-        # The full URI has the query on it already
-        preserve_query_string = false
-        target_url {
-          expression = "wildcard_replace(http.request.full_uri, \"*://thesammy2010.com/squash/*\", \"https://squash.thesammy2010.com/$${2}\")"
-        }
-      }
-    }
-  }
-}
+# The Pages project, its domain and the redirect from thesammy2010.com/squash
+# are held back until the token can create Pages projects: the first apply
+# made the redirect but not the project, which sent every old squash link to
+# a site that wasn't there. They come back with the token fixed and the
+# site deployed, in that order.
