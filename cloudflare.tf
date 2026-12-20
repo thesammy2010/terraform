@@ -148,8 +148,9 @@ module "cloudflare" {
     },
     {
       "name" : "squash.thesammy2010.com",
-      "value" : "thesammy2010.github.io",
-      "comment" : "GitHub"
+      "value" : "how2squash-web.pages.dev",
+      "comment" : "How2Squash's website, on Cloudflare Pages (squash_site.tf)",
+      "proxied" : true
     }
   ]
   mx_records = [
@@ -178,4 +179,12 @@ module "cloudflare" {
       "comment" : "SimpleLogin"
     },
   ]
+}
+
+# The squash CNAME changed target (GitHub Pages to Cloudflare Pages), which
+# changes its key in the module. Moved, it's updated in place rather than a
+# new record made beside the old one, which Cloudflare refuses for a CNAME.
+moved {
+  from = module.cloudflare.cloudflare_record.CNAME["squash.thesammy2010.com-3be1b0b33a216d2a9dcec4ec47045d98ed9df923"]
+  to   = module.cloudflare.cloudflare_record.CNAME["squash.thesammy2010.com-f1a886779d0826e7566a598fc22497cb47d677bc"]
 }
